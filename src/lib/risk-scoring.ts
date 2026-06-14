@@ -32,7 +32,7 @@ export function calculateRiskScore(contract: Contract): {
     factors.push({
       factor: "Auto-renewal without notice period",
       weight: 20,
-      description: "Contract auto-renews but no notice period is defined — risk of unintended renewal",
+      description: "Contract auto-renews but no notice period is defined. Risk of unintended renewal.",
     });
     totalWeight += 20;
   }
@@ -55,7 +55,7 @@ export function calculateRiskScore(contract: Contract): {
     factors.push({
       factor: "High-value contract",
       weight: 10,
-      description: `Contract value exceeds $100,000 — higher scrutiny recommended`,
+      description: `Contract value exceeds $100,000. Higher scrutiny recommended.`,
     });
     totalWeight += 10;
   }

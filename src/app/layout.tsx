@@ -1,12 +1,21 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/layout/auth-provider";
+import { MotionProvider } from "@/components/layout/motion-provider";
 
-const inter = Inter({ subsets: ["latin"] });
+const geist = Geist({
+  subsets: ["latin"],
+  variable: "--font-geist-sans",
+});
+
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  variable: "--font-geist-mono",
+});
 
 export const metadata: Metadata = {
-  title: "ContractIQ - Smart Contract Intelligence",
+  title: "ContractIQ | Contract operations workspace",
   description:
     "Contract analysis, deadline tracking, and renewal risk management backed by AWS Aurora PostgreSQL.",
 };
@@ -18,8 +27,13 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={inter.className}>
-        <AuthProvider>{children}</AuthProvider>
+      <body className={`${geist.variable} ${geistMono.variable} font-sans antialiased`}>
+        <a href="#main-content" className="skip-link">
+          Skip to content
+        </a>
+        <MotionProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </MotionProvider>
       </body>
     </html>
   );

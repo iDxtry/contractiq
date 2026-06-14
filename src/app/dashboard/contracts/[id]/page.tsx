@@ -1,18 +1,21 @@
 import { getServerSession } from "next-auth";
-import { redirect, notFound } from "next/navigation";
-import { authOptions } from "@/lib/auth";
-import { db } from "@/lib/db";
-import { formatDate, formatCurrency, getRiskColor, getRiskLabel, daysUntil } from "@/lib/utils";
-import { ContractActions } from "../contract-actions";
+import { notFound, redirect } from "next/navigation";
+import type { ReactNode } from "react";
 import {
-  Calendar,
-  DollarSign,
-  Users,
-  AlertTriangle,
+  Bell,
+  CalendarBlank,
   CheckCircle,
   Clock,
-  Shield,
-} from "lucide-react";
+  CurrencyDollar,
+  Scales,
+  ShieldCheck,
+  UsersThree,
+  WarningCircle,
+} from "@phosphor-icons/react/dist/ssr";
+import { authOptions } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { daysUntil, formatCurrency, formatDate, getRiskColor, getRiskLabel } from "@/lib/utils";
+import { ContractActions } from "../contract-actions";
 
 export default async function ContractDetailPage({
   params,
@@ -38,207 +41,231 @@ export default async function ContractDetailPage({
 
   if (!contract) notFound();
 
-  return (
-    <div>
-      {/* Header */}
-      <div className="mb-8 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
-          <div>
-            <div className="mb-3 inline-flex items-center gap-2 rounded-md border border-blue-100 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
-              <Shield className="w-3.5 h-3.5" />
-              Contract Record
-            </div>
-            <h1 className="text-3xl font-semibold tracking-normal text-slate-950">{contract.title}</h1>
-            {contract.description && (
-              <p className="mt-2 max-w-2xl text-base leading-7 text-slate-600">{contract.description}</p>
-            )}
-          </div>
-          <div className="flex flex-col gap-3 md:items-end">
-            {contract.riskScore !== null && (
-              <div className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-semibold ${getRiskColor(contract.riskScore)}`}>
-                <AlertTriangle className="h-4 w-4" />
-                Risk: {getRiskLabel(contract.riskScore)} <span className="opacity-70 ml-1">({contract.riskScore}/100)</span>
-              </div>
-            )}
-            <ContractActions
-              contractId={contract.id}
-              title={contract.title}
-              redirectAfterDelete
-            />
-          </div>
-        </div>
-      </div>
+  const riskFactors = Array.isArray(contract.riskFactors)
+    ? (contract.riskFactors as Array<{ factor: string; severity: number; description: string }>)
+    : [];
+  const termTag = contract.endDate ? getTermTag(contract.endDate) : undefined;
 
-      {/* Key Info Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-5 mb-8">
-        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center gap-2 text-gray-500 text-xs font-semibold uppercase tracking-wider mb-3">
-            <Users className="h-4 w-4 text-blue-500" />
-            Parties
-          </div>
-          <p className="text-base font-bold text-gray-900">{contract.partyA || "—"}</p>
-          <p className="text-sm text-gray-500 mt-1">{contract.partyB || "—"}</p>
-        </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center gap-2 text-gray-500 text-xs font-semibold uppercase tracking-wider mb-3">
-            <Calendar className="h-4 w-4 text-blue-700" />
-            Duration
-          </div>
-          <p className="text-base font-bold text-gray-900">
-            {contract.startDate ? formatDate(contract.startDate) : "—"}
-          </p>
-          <p className="text-sm text-gray-500 mt-1">
-            to {contract.endDate ? formatDate(contract.endDate) : "—"}
-          </p>
-          {contract.endDate && (
-            <div className="mt-3 inline-flex rounded bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700">
-              {daysUntil(contract.endDate)} days remaining
-            </div>
-          )}
-        </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center gap-2 text-gray-500 text-xs font-semibold uppercase tracking-wider mb-3">
-            <DollarSign className="h-4 w-4 text-emerald-500" />
-            Value
-          </div>
-          <p className="text-lg font-extrabold text-gray-900">
-            {contract.totalValue ? formatCurrency(Number(contract.totalValue), contract.currency || "USD") : "Not specified"}
-          </p>
-          {contract.paymentTerms && (
-            <p className="text-xs text-gray-500 mt-2 line-clamp-2" title={contract.paymentTerms}>{contract.paymentTerms}</p>
-          )}
-        </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center gap-2 text-gray-500 text-xs font-semibold uppercase tracking-wider mb-3">
-            <Shield className="h-4 w-4 text-orange-500" />
-            Renewal
-          </div>
-          <p className="text-base font-bold text-gray-900">
-            {contract.autoRenew ? "Auto-renews" : "Manual renewal"}
-          </p>
-          {contract.renewalNoticeDays && (
-            <p className="text-xs text-gray-500 mt-2">
-              Requires {contract.renewalNoticeDays} days notice
+  return (
+    <div className="space-y-8">
+      <section className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-start" data-reveal>
+        <div>
+          <p className="mono-label mb-4">Contract dossier</p>
+          <h1 className="max-w-5xl text-5xl font-semibold leading-[0.95] tracking-[-0.06em] md:text-6xl">
+            {contract.title}
+          </h1>
+          {contract.description && (
+            <p className="mt-6 max-w-[66ch] text-base leading-7 text-[#5D584F]">
+              {contract.description}
             </p>
           )}
         </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Clauses */}
-        <div className="lg:col-span-2">
-          <div className="bg-white rounded-xl border shadow-sm">
-            <div className="p-6 border-b">
-              <h2 className="text-lg font-semibold">Key Clauses ({contract.clauses.length})</h2>
+        <div className="surface-line rounded-xl p-4">
+          {contract.riskScore !== null && (
+            <div className={`mb-4 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold ${getRiskColor(contract.riskScore)}`}>
+              <WarningCircle size={17} weight="fill" />
+              Risk: {getRiskLabel(contract.riskScore)} ({contract.riskScore}/100)
             </div>
-            <div className="divide-y">
+          )}
+          <ContractActions contractId={contract.id} title={contract.title} redirectAfterDelete />
+        </div>
+      </section>
+
+      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <FactCard
+          icon={UsersThree}
+          label="Parties"
+          primary={contract.partyA || "Primary party not identified"}
+          secondary={contract.partyB || "Counterparty not identified"}
+        />
+        <FactCard
+          icon={CalendarBlank}
+          label="Term"
+          primary={contract.startDate ? formatDate(contract.startDate) : "Start date not found"}
+          secondary={contract.endDate ? `Ends ${formatDate(contract.endDate)}` : "End date not found"}
+          tag={termTag}
+        />
+        <FactCard
+          icon={CurrencyDollar}
+          label="Value"
+          primary={
+            contract.totalValue
+              ? formatCurrency(Number(contract.totalValue), contract.currency || "USD")
+              : "Not specified"
+          }
+          secondary={contract.paymentTerms || "Payment terms not found"}
+        />
+        <FactCard
+          icon={ShieldCheck}
+          label="Renewal"
+          primary={contract.autoRenew ? "Auto-renews" : "Manual or not stated"}
+          secondary={
+            contract.renewalNoticeDays
+              ? `${contract.renewalNoticeDays} days notice required`
+              : "Notice window not found"
+          }
+        />
+      </section>
+
+      <section className="grid gap-6 xl:grid-cols-[1.28fr_0.72fr]">
+        <div className="surface-line rounded-xl p-5 md:p-6" data-reveal>
+          <div className="mb-4 flex items-center justify-between border-b border-[#E6E1D8] pb-4">
+            <div>
+              <h2 className="text-2xl font-semibold tracking-[-0.045em]">
+                Source-grounded clauses
+              </h2>
+              <p className="mt-1 text-sm text-[#6F6A60]">
+                {contract.clauses.length} clause{contract.clauses.length !== 1 ? "s" : ""} extracted
+              </p>
+            </div>
+            <Scales size={24} weight="duotone" className="text-[#275EFE]" />
+          </div>
+
+          {contract.clauses.length === 0 ? (
+            <EmptyBlock title="No clauses extracted" text="Upload another source file or review the raw PDF manually." />
+          ) : (
+            <div className="divide-y divide-[#E6E1D8]">
               {contract.clauses.map((clause) => (
-                <div key={clause.id} className="p-4">
-                  <div className="flex items-start justify-between mb-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs px-2 py-0.5 bg-gray-100 rounded font-medium text-gray-600">
-                        {clause.type.replace("_", " ")}
-                      </span>
-                      {clause.section && (
-                        <span className="text-xs text-gray-400">{clause.section}</span>
-                      )}
-                    </div>
+                <article key={clause.id} className="py-5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-md bg-[#F1EFE8] px-2 py-1 text-xs font-medium text-[#5D584F]">
+                      {clause.type.replace("_", " ")}
+                    </span>
+                    {clause.section && (
+                      <span className="font-mono text-xs text-[#6F6A60]">Section {clause.section}</span>
+                    )}
                     <ImportanceBadge importance={clause.importance} />
                   </div>
-                  <h4 className="text-sm font-medium text-gray-900 mt-2">{clause.title}</h4>
-                  <p className="text-sm text-gray-600 mt-1 leading-6">{clause.content}</p>
-                </div>
+                  <h3 className="mt-3 text-lg font-semibold tracking-[-0.025em]">{clause.title}</h3>
+                  <p className="mt-3 text-sm leading-7 text-[#4F4A42]">{clause.content}</p>
+                </article>
               ))}
-              {contract.clauses.length === 0 && (
-                <div className="p-6 text-center text-gray-500">No clauses extracted.</div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Sidebar: Obligations + Alerts */}
-        <div className="space-y-6">
-          {/* Obligations */}
-          <div className="bg-white rounded-xl border shadow-sm">
-            <div className="p-4 border-b">
-              <h3 className="font-semibold">Obligations ({contract.obligations.length})</h3>
-            </div>
-            <div className="divide-y">
-              {contract.obligations.map((obligation) => (
-                <div key={obligation.id} className="p-4">
-                  <div className="flex items-start gap-2">
-                    {obligation.status === "COMPLETED" ? (
-                      <CheckCircle className="h-4 w-4 text-green-500 mt-0.5 shrink-0" />
-                    ) : (
-                      <Clock className="h-4 w-4 text-gray-400 mt-0.5 shrink-0" />
-                    )}
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">{obligation.title}</p>
-                      {obligation.dueDate && (
-                        <p className="text-xs text-gray-500 mt-0.5">
-                          Due: {formatDate(obligation.dueDate)}
-                        </p>
-                      )}
-                      {obligation.recurring && (
-                        <p className="text-xs text-blue-600 mt-0.5">
-                          Recurring: {obligation.frequency}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
-              {contract.obligations.length === 0 && (
-                <div className="p-4 text-center text-gray-500 text-sm">No obligations found.</div>
-              )}
-            </div>
-          </div>
-
-          {/* Alerts */}
-          <div className="bg-white rounded-xl border shadow-sm">
-            <div className="p-4 border-b">
-              <h3 className="font-semibold">Active Alerts ({contract.alerts.length})</h3>
-            </div>
-            <div className="divide-y">
-              {contract.alerts.map((alert) => (
-                <div key={alert.id} className="p-4">
-                  <div className="flex items-start gap-2">
-                    <AlertTriangle className="h-4 w-4 text-orange-500 mt-0.5 shrink-0" />
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">{alert.title}</p>
-                      <p className="text-xs text-gray-500 mt-0.5">{formatDate(alert.triggerDate)}</p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-              {contract.alerts.length === 0 && (
-                <div className="p-4 text-center text-gray-500 text-sm">No active alerts.</div>
-              )}
-            </div>
-          </div>
-
-          {/* Risk Factors */}
-          {contract.riskFactors && Array.isArray(contract.riskFactors) && (
-            <div className="bg-white rounded-xl border shadow-sm">
-              <div className="p-4 border-b">
-                <h3 className="font-semibold">Risk Factors</h3>
-              </div>
-              <div className="divide-y">
-                {(contract.riskFactors as Array<{ factor: string; severity: number; description: string }>).map(
-                  (rf, i) => (
-                    <div key={i} className="p-4">
-                      <div className="flex items-center justify-between mb-1">
-                        <p className="text-sm font-medium text-gray-900">{rf.factor}</p>
-                        <span className="text-xs text-gray-500">{rf.severity}/10</span>
-                      </div>
-                      <p className="text-xs text-gray-600">{rf.description}</p>
-                    </div>
-                  )
-                )}
-              </div>
             </div>
           )}
         </div>
+
+        <aside className="space-y-6">
+          <SidebarPanel title={`Obligations (${contract.obligations.length})`} icon={Clock}>
+            {contract.obligations.length === 0 ? (
+              <EmptyBlock title="No obligations found" text="The extractor did not identify action items with due dates." compact />
+            ) : (
+              <div className="divide-y divide-[#E6E1D8]">
+                {contract.obligations.map((obligation) => (
+                  <div key={obligation.id} className="py-4">
+                    <div className="flex items-start gap-3">
+                      {obligation.status === "COMPLETED" ? (
+                        <CheckCircle className="mt-0.5 shrink-0 text-[#346538]" size={18} weight="fill" />
+                      ) : (
+                        <Clock className="mt-0.5 shrink-0 text-[#6F6A60]" size={18} weight="duotone" />
+                      )}
+                      <div>
+                        <p className="text-sm font-semibold">{obligation.title}</p>
+                        <p className="mt-1 text-sm leading-6 text-[#6F6A60]">{obligation.description}</p>
+                        {obligation.dueDate && (
+                          <p className="mt-2 font-mono text-xs text-[#6F6A60]">
+                            Due {formatDate(obligation.dueDate)}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </SidebarPanel>
+
+          <SidebarPanel title={`Active alerts (${contract.alerts.length})`} icon={Bell}>
+            {contract.alerts.length === 0 ? (
+              <EmptyBlock title="No active alerts" text="No current alert is attached to this contract." compact />
+            ) : (
+              <div className="divide-y divide-[#E6E1D8]">
+                {contract.alerts.map((alert) => (
+                  <div key={alert.id} className="py-4">
+                    <p className="text-sm font-semibold">{alert.title}</p>
+                    <p className="mt-1 font-mono text-xs text-[#6F6A60]">{formatDate(alert.triggerDate)}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </SidebarPanel>
+
+          {riskFactors.length > 0 && (
+            <SidebarPanel title="Risk factors" icon={WarningCircle}>
+              <div className="divide-y divide-[#E6E1D8]">
+                {riskFactors.map((risk, index) => (
+                  <div key={`${risk.factor}-${index}`} className="py-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-sm font-semibold">{risk.factor}</p>
+                      <span className="font-mono text-xs text-[#6F6A60]">{risk.severity}/10</span>
+                    </div>
+                    <p className="mt-2 text-sm leading-6 text-[#6F6A60]">{risk.description}</p>
+                  </div>
+                ))}
+              </div>
+            </SidebarPanel>
+          )}
+        </aside>
+      </section>
+    </div>
+  );
+}
+
+function FactCard({
+  icon: Icon,
+  label,
+  primary,
+  secondary,
+  tag,
+}: {
+  icon: typeof UsersThree;
+  label: string;
+  primary: string;
+  secondary: string;
+  tag?: string;
+}) {
+  return (
+    <article className="surface-line rounded-xl p-5" data-reveal>
+      <div className="mb-8 flex items-center justify-between">
+        <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#6F6A60]">{label}</p>
+        <Icon size={20} weight="duotone" className="text-[#275EFE]" />
+      </div>
+      <p className="text-base font-semibold tracking-[-0.02em]">{primary}</p>
+      <p className="mt-2 text-sm leading-6 text-[#6F6A60]">{secondary}</p>
+      {tag && (
+        <span className="mt-4 inline-flex rounded-md bg-[#E6F0FF] px-2 py-1 text-xs font-medium text-[#275EFE]">
+          {tag}
+        </span>
+      )}
+    </article>
+  );
+}
+
+function SidebarPanel({
+  title,
+  icon: Icon,
+  children,
+}: {
+  title: string;
+  icon: typeof Clock;
+  children: ReactNode;
+}) {
+  return (
+    <section className="surface-line rounded-xl p-5" data-reveal>
+      <div className="mb-2 flex items-center justify-between border-b border-[#E6E1D8] pb-4">
+        <h2 className="text-lg font-semibold tracking-[-0.03em]">{title}</h2>
+        <Icon size={20} weight="duotone" className="text-[#275EFE]" />
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function EmptyBlock({ title, text, compact = false }: { title: string; text: string; compact?: boolean }) {
+  return (
+    <div className={`grid place-items-center rounded-lg bg-[#FBFAF7] p-6 text-center ${compact ? "min-h-[140px]" : "min-h-[220px]"}`}>
+      <div>
+        <p className="text-sm font-semibold">{title}</p>
+        <p className="mx-auto mt-2 max-w-[34ch] text-sm leading-6 text-[#6F6A60]">{text}</p>
       </div>
     </div>
   );
@@ -246,14 +273,29 @@ export default async function ContractDetailPage({
 
 function ImportanceBadge({ importance }: { importance: string }) {
   const styles: Record<string, string> = {
-    CRITICAL: "bg-red-100 text-red-800 border-red-200",
-    HIGH: "bg-orange-100 text-orange-800 border-orange-200",
-    MEDIUM: "bg-yellow-100 text-yellow-800 border-yellow-200",
-    LOW: "bg-gray-100 text-gray-700 border-gray-200",
+    CRITICAL: "bg-[#F8E8E8] text-[#8F2E2E]",
+    HIGH: "bg-[#F8F0D9] text-[#7A5300]",
+    MEDIUM: "bg-[#E6F0FF] text-[#275EFE]",
+    LOW: "bg-[#F1EFE8] text-[#5D584F]",
   };
+
   return (
-    <span className={`text-[10px] uppercase tracking-wider px-2 py-1 rounded-md border font-bold ${styles[importance] || styles.MEDIUM}`}>
+    <span className={`rounded-md px-2 py-1 font-mono text-[11px] font-medium ${styles[importance] || styles.MEDIUM}`}>
       {importance}
     </span>
   );
+}
+
+function getTermTag(endDate: Date) {
+  const remainingDays = daysUntil(endDate);
+
+  if (remainingDays < 0) {
+    return "Expired";
+  }
+
+  if (remainingDays === 0) {
+    return "Ends today";
+  }
+
+  return `${remainingDays} days remaining`;
 }

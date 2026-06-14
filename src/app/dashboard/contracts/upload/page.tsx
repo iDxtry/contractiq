@@ -1,9 +1,16 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import { useRouter } from "next/navigation";
-import { Upload, Loader2, CheckCircle, AlertCircle } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle,
+  FileArrowUp,
+  FileText,
+  SpinnerGap,
+  WarningCircle,
+} from "@phosphor-icons/react";
 
 type UploadStatus = "idle" | "uploading" | "extracting" | "complete" | "error";
 
@@ -20,7 +27,7 @@ export default function UploadPage() {
 
     try {
       setStatus("uploading");
-      setProgress("Uploading document...");
+      setProgress("Uploading source file");
       setError("");
 
       const formData = new FormData();
@@ -38,7 +45,7 @@ export default function UploadPage() {
       const { url, fileName, fileSize, mimeType } = await uploadRes.json();
 
       setStatus("extracting");
-      setProgress("Extracting contract terms...");
+      setProgress("Extracting contract terms");
 
       const extractRes = await fetch("/api/extract", {
         method: "POST",
@@ -54,7 +61,7 @@ export default function UploadPage() {
       const { contractId } = await extractRes.json();
       setContractId(contractId);
       setStatus("complete");
-      setProgress("Contract analyzed successfully!");
+      setProgress("Contract record created");
     } catch (err) {
       setStatus("error");
       setError(err instanceof Error ? err.message : "An error occurred");
@@ -73,96 +80,124 @@ export default function UploadPage() {
     disabled: status === "uploading" || status === "extracting",
   });
 
-  return (
-    <div>
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900">Upload Contract</h1>
-        <p className="text-gray-600 mt-1">
-          Upload a PDF or DOCX file. ContractIQ extracts key terms, dates, clauses, and obligations.
-        </p>
-      </div>
+  const isBusy = status === "uploading" || status === "extracting";
 
-      <div className="max-w-2xl">
+  return (
+    <div className="space-y-8">
+      <section className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-end" data-reveal>
+        <div>
+          <p className="mono-label mb-4">Upload source</p>
+          <h1 className="max-w-3xl text-5xl font-semibold leading-[0.95] tracking-[-0.06em] md:text-6xl">
+            Turn a contract into an operating record.
+          </h1>
+        </div>
+        <div className="surface-line rounded-xl p-5">
+          <p className="max-w-[58ch] text-base leading-7 text-[#5D584F]">
+            ContractIQ accepts PDF and DOCX files, extracts terms, then stores the record in Aurora.
+          </p>
+        </div>
+      </section>
+
+      <section className="grid gap-6 lg:grid-cols-[1.12fr_0.88fr]">
         <div
           {...getRootProps()}
           className={`
-            border-2 border-dashed rounded-xl p-12 text-center cursor-pointer transition-colors
-            ${isDragActive ? "border-blue-400 bg-blue-50" : "border-gray-300 hover:border-gray-400 bg-white"}
-            ${(status === "uploading" || status === "extracting") ? "pointer-events-none opacity-60" : ""}
+            surface-line interactive-press grid min-h-[390px] cursor-pointer place-items-center rounded-xl p-8 text-center
+            ${isDragActive ? "bg-[#E6F0FF]" : "bg-white"}
+            ${isBusy ? "pointer-events-none opacity-70" : ""}
           `}
+          data-reveal
         >
           <input {...getInputProps()} />
-          <Upload className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          {isDragActive ? (
-            <p className="text-lg text-blue-600 font-medium">Drop your contract here...</p>
-          ) : (
-            <>
-              <p className="text-lg text-gray-700 font-medium">
-                Drag & drop your contract here
-              </p>
-              <p className="text-sm text-gray-500 mt-2">
-                or click to browse. Supports PDF and DOCX (max 20MB)
-              </p>
-            </>
-          )}
+          <div>
+            <div className="mx-auto mb-6 grid h-16 w-16 place-items-center rounded-xl bg-[#F1EFE8] text-[#275EFE]">
+              <FileArrowUp size={30} weight="duotone" />
+            </div>
+            {isDragActive ? (
+              <p className="text-2xl font-semibold tracking-[-0.04em]">Drop the contract here</p>
+            ) : (
+              <>
+                <p className="text-2xl font-semibold tracking-[-0.04em]">Drag a contract onto the canvas</p>
+                <p className="mx-auto mt-3 max-w-[42ch] text-sm leading-6 text-[#6F6A60]">
+                  Or click to browse. Supports PDF, DOC, and DOCX files up to 20 MB.
+                </p>
+              </>
+            )}
+          </div>
         </div>
 
-        {status !== "idle" && (
-          <div className="mt-6 bg-white border rounded-xl p-6">
-            <div className="flex items-center gap-3">
-              {(status === "uploading" || status === "extracting") && (
-                <Loader2 className="h-5 w-5 text-blue-600 animate-spin" />
-              )}
-              {status === "complete" && (
-                <CheckCircle className="h-5 w-5 text-green-600" />
-              )}
-              {status === "error" && (
-                <AlertCircle className="h-5 w-5 text-red-600" />
-              )}
-              <div>
-                <p className="font-medium text-gray-900">{progress || error}</p>
-                {status === "extracting" && (
-                  <p className="text-sm text-gray-500 mt-1">
-                    This usually takes 10-30 seconds depending on contract length.
-                  </p>
-                )}
-              </div>
-            </div>
+        <aside className="surface-line rounded-xl p-5 md:p-6" data-reveal>
+          <div className="border-b border-[#E6E1D8] pb-5">
+            <FileText size={24} weight="duotone" className="text-[#275EFE]" />
+            <h2 className="mt-8 text-2xl font-semibold tracking-[-0.04em]">Extraction status</h2>
+            <p className="mt-2 text-sm leading-6 text-[#6F6A60]">
+              The app parses the file, runs Gemini extraction, and keeps deterministic fallback logic available.
+            </p>
+          </div>
 
-            {status === "complete" && contractId && (
-              <div className="mt-4 flex gap-3">
-                <button
-                  onClick={() => router.push(`/dashboard/contracts/${contractId}`)}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
-                >
-                  View Contract Details
-                </button>
+          {status === "idle" && (
+            <div className="mt-6 rounded-lg bg-[#FBFAF7] p-4">
+              <p className="text-sm font-semibold">Waiting for a document</p>
+              <p className="mt-2 text-sm leading-6 text-[#6F6A60]">
+                Upload one contract at a time so the extracted clauses stay attached to the correct source file.
+              </p>
+            </div>
+          )}
+
+          {status !== "idle" && (
+            <div className="mt-6 rounded-lg border border-[#E6E1D8] bg-[#FBFAF7] p-4">
+              <div className="flex items-start gap-3">
+                {isBusy && <SpinnerGap className="mt-0.5 animate-spin text-[#275EFE]" size={20} weight="bold" />}
+                {status === "complete" && <CheckCircle className="mt-0.5 text-[#346538]" size={20} weight="fill" />}
+                {status === "error" && <WarningCircle className="mt-0.5 text-[#8F2E2E]" size={20} weight="fill" />}
+                <div>
+                  <p className="text-sm font-semibold text-[#171717]">{progress || error}</p>
+                  {status === "extracting" && (
+                    <p className="mt-2 text-sm leading-6 text-[#6F6A60]">
+                      Larger legal PDFs can take a little longer while source clauses are checked.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {status === "complete" && contractId && (
+                <div className="mt-5 flex flex-wrap gap-3">
+                  <button
+                    onClick={() => router.push(`/dashboard/contracts/${contractId}`)}
+                    className="interactive-press inline-flex min-h-11 items-center gap-2 rounded-md bg-[#171717] px-4 text-sm font-semibold text-white"
+                  >
+                    View contract
+                    <ArrowRight size={16} weight="bold" />
+                  </button>
+                  <button
+                    onClick={() => {
+                      setStatus("idle");
+                      setContractId(null);
+                      setProgress("");
+                    }}
+                    className="interactive-press min-h-11 rounded-md border border-[#E6E1D8] bg-white px-4 text-sm font-semibold text-[#5D584F]"
+                  >
+                    Upload another
+                  </button>
+                </div>
+              )}
+
+              {status === "error" && (
                 <button
                   onClick={() => {
                     setStatus("idle");
-                    setContractId(null);
+                    setError("");
+                    setProgress("");
                   }}
-                  className="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50"
+                  className="interactive-press mt-5 min-h-11 rounded-md border border-[#E6E1D8] bg-white px-4 text-sm font-semibold text-[#5D584F]"
                 >
-                  Upload Another
+                  Try again
                 </button>
-              </div>
-            )}
-
-            {status === "error" && (
-              <button
-                onClick={() => {
-                  setStatus("idle");
-                  setError("");
-                }}
-                className="mt-4 px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50"
-              >
-                Try Again
-              </button>
-            )}
-          </div>
-        )}
-      </div>
+              )}
+            </div>
+          )}
+        </aside>
+      </section>
     </div>
   );
 }

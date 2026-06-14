@@ -1,10 +1,10 @@
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { Bell, Clock, WarningCircle } from "@phosphor-icons/react/dist/ssr";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { formatDate, daysUntil } from "@/lib/utils";
-import { Bell, AlertTriangle, Clock } from "lucide-react";
-import Link from "next/link";
+import { daysUntil, formatDate } from "@/lib/utils";
 
 type AlertRowData = {
   id: string;
@@ -31,54 +31,57 @@ export default async function AlertsPage() {
     orderBy: { triggerDate: "asc" },
   });
 
-  const pastAlerts = alerts.filter((a) => new Date(a.triggerDate) <= new Date());
-  const upcomingAlerts = alerts.filter((a) => new Date(a.triggerDate) > new Date());
+  const pastAlerts = alerts.filter((alert) => new Date(alert.triggerDate) <= new Date());
+  const upcomingAlerts = alerts.filter((alert) => new Date(alert.triggerDate) > new Date());
 
   return (
-    <div>
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900">Alerts</h1>
-        <p className="text-gray-600 mt-1">
-          {alerts.length} active alert{alerts.length !== 1 ? "s" : ""} across your contracts.
-        </p>
-      </div>
-
-      {alerts.length === 0 ? (
-        <div className="bg-white rounded-xl border p-12 text-center">
-          <Bell className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">No active alerts</h3>
-          <p className="text-gray-500">
-            Alerts are automatically generated when contracts are analyzed.
+    <div className="space-y-8">
+      <section className="grid gap-5 lg:grid-cols-[1fr_auto] lg:items-end" data-reveal>
+        <div>
+          <p className="mono-label mb-4">Alert queue</p>
+          <h1 className="text-5xl font-semibold leading-[0.95] tracking-[-0.06em] md:text-6xl">
+            Dates that need attention.
+          </h1>
+          <p className="mt-5 max-w-[58ch] text-base leading-7 text-[#5D584F]">
+            {alerts.length} active alert{alerts.length !== 1 ? "s" : ""} across this workspace.
           </p>
         </div>
+        <div className="surface-line rounded-xl p-4">
+          <p className="font-mono-tabular text-4xl font-semibold tracking-[-0.05em]">
+            {upcomingAlerts.length}
+          </p>
+          <p className="mt-1 text-sm text-[#6F6A60]">Upcoming</p>
+        </div>
+      </section>
+
+      {alerts.length === 0 ? (
+        <div className="surface-line grid min-h-[360px] place-items-center rounded-xl p-8 text-center" data-reveal>
+          <div>
+            <Bell size={34} weight="duotone" className="mx-auto mb-5 text-[#6F6A60]" />
+            <h2 className="text-2xl font-semibold tracking-[-0.04em]">No active alerts</h2>
+            <p className="mx-auto mt-3 max-w-[38ch] text-sm leading-6 text-[#6F6A60]">
+              Alerts appear after contracts are analyzed for renewal windows, deadlines, and obligations.
+            </p>
+          </div>
+        </div>
       ) : (
-        <div className="space-y-6">
+        <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
           {pastAlerts.length > 0 && (
-            <div>
-              <h2 className="text-sm font-medium text-red-700 uppercase tracking-wide mb-3 flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4" />
-                Overdue ({pastAlerts.length})
-              </h2>
-              <div className="bg-white rounded-xl border shadow-sm divide-y">
-                {pastAlerts.map((alert) => (
-                  <AlertRow key={alert.id} alert={alert} />
-                ))}
-              </div>
-            </div>
+            <AlertGroup
+              title={`Overdue (${pastAlerts.length})`}
+              icon={WarningCircle}
+              tone="bg-[#F8E8E8] text-[#8F2E2E]"
+              alerts={pastAlerts}
+            />
           )}
 
           {upcomingAlerts.length > 0 && (
-            <div>
-              <h2 className="text-sm font-medium text-gray-700 uppercase tracking-wide mb-3 flex items-center gap-2">
-                <Clock className="h-4 w-4" />
-                Upcoming ({upcomingAlerts.length})
-              </h2>
-              <div className="bg-white rounded-xl border shadow-sm divide-y">
-                {upcomingAlerts.map((alert) => (
-                  <AlertRow key={alert.id} alert={alert} />
-                ))}
-              </div>
-            </div>
+            <AlertGroup
+              title={`Upcoming (${upcomingAlerts.length})`}
+              icon={Clock}
+              tone="bg-[#F8F0D9] text-[#7A5300]"
+              alerts={upcomingAlerts}
+            />
           )}
         </div>
       )}
@@ -86,38 +89,55 @@ export default async function AlertsPage() {
   );
 }
 
+function AlertGroup({
+  title,
+  icon: Icon,
+  tone,
+  alerts,
+}: {
+  title: string;
+  icon: typeof Bell;
+  tone: string;
+  alerts: AlertRowData[];
+}) {
+  return (
+    <section className="surface-line rounded-xl p-5 md:p-6" data-reveal>
+      <div className="mb-2 flex items-center justify-between border-b border-[#E6E1D8] pb-4">
+        <h2 className="text-xl font-semibold tracking-[-0.035em]">{title}</h2>
+        <span className={`grid h-9 w-9 place-items-center rounded-md ${tone}`}>
+          <Icon size={18} weight="duotone" />
+        </span>
+      </div>
+      <div className="divide-y divide-[#E6E1D8]">
+        {alerts.map((alert) => (
+          <AlertRow key={alert.id} alert={alert} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function AlertRow({ alert }: { alert: AlertRowData }) {
-  const typeIcons: Record<string, string> = {
-    RENEWAL_APPROACHING: "text-blue-600 bg-blue-50",
-    EXPIRATION_WARNING: "text-orange-600 bg-orange-50",
-    OBLIGATION_DUE: "text-purple-600 bg-purple-50",
-    PAYMENT_DUE: "text-green-600 bg-green-50",
-    HIGH_RISK: "text-red-600 bg-red-50",
-  };
+  const delta = daysUntil(alert.triggerDate);
 
   return (
-    <div className="p-4 flex items-start gap-4">
-      <div className={`p-2 rounded-lg ${typeIcons[alert.type] || "text-gray-600 bg-gray-50"}`}>
-        <Bell className="h-4 w-4" />
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-gray-900">{alert.title}</p>
-        <p className="text-sm text-gray-500 mt-0.5">{alert.message}</p>
+    <article className="grid gap-4 py-5 md:grid-cols-[1fr_auto]">
+      <div className="min-w-0">
+        <p className="text-sm font-semibold tracking-[-0.01em]">{alert.title}</p>
+        <p className="mt-2 text-sm leading-6 text-[#6F6A60]">{alert.message}</p>
         <Link
           href={`/dashboard/contracts/${alert.contract.id}`}
-          className="text-xs text-blue-600 hover:text-blue-800 mt-1 inline-block"
+          className="interactive-press mt-3 inline-flex text-sm font-semibold text-[#275EFE]"
         >
           {alert.contract.title}
         </Link>
       </div>
-      <div className="text-right shrink-0">
-        <p className="text-xs text-gray-500">{formatDate(alert.triggerDate)}</p>
-        <p className="text-xs text-gray-400 mt-0.5">
-          {daysUntil(alert.triggerDate) > 0
-            ? `in ${daysUntil(alert.triggerDate)}d`
-            : `${Math.abs(daysUntil(alert.triggerDate))}d overdue`}
+      <div className="text-left md:text-right">
+        <p className="font-mono text-xs text-[#6F6A60]">{formatDate(alert.triggerDate)}</p>
+        <p className="mt-1 font-mono text-xs text-[#6F6A60]">
+          {delta > 0 ? `in ${delta}d` : `${Math.abs(delta)}d overdue`}
         </p>
       </div>
-    </div>
+    </article>
   );
 }
