@@ -22,7 +22,7 @@ Recommended track: **Track 2: Monetizable B2B app**.
 3. Open the Acme Analytics contract and show extracted renewal, payment, liability, obligations, and risk factors.
 4. Open Alerts and explain how renewal and obligation dates become operational reminders.
 5. Open Settings and show the submission stack: Aurora/PostgreSQL, extraction mode, storage mode, and demo login.
-6. Explain architecture: Vercel frontend and API routes, Prisma, Aurora PostgreSQL, optional Blob, optional OpenAI.
+6. Explain architecture: Vercel frontend and API routes, Prisma, Aurora PostgreSQL, Gemini extraction, optional Blob, and fallback extraction.
 
 ## Deployment Steps
 
@@ -46,4 +46,4 @@ Deploy the project on Vercel and set the required environment variables listed i
 
 ## Notes
 
-OpenAI is optional for this build. The submission can honestly state that ContractIQ includes a no-cost rule-based extractor for demo reliability and can use OpenAI-enhanced extraction when an API key is configured.
+Gemini is configured as the primary extraction provider for this build. The submission can honestly state that ContractIQ uses Gemini for contract extraction with OpenAI and no-cost rule-based fallbacks for reliability.

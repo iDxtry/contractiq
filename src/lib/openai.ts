@@ -82,7 +82,13 @@ Return a JSON object with this exact structure:
 }
 
 Important:
-- Extract ALL clauses you can identify, categorized by type
+- Extract clauses as source-grounded excerpts. The content field must come from the same section as the category.
+- Do not put termination payout text under renewal unless the section actually creates a renewal right or automatic renewal.
+- Do not put confidentiality text under governing law. Governing law must mention governing law, laws of a state/country, or enforcement law.
+- Do not put employment duties or term text under liability unless the same excerpt contains liability, insurance, damages, indemnity, or a liability cap.
+- Do not put termination remedies under dispute resolution unless the excerpt states arbitration, mediation, venue, forum, court, or dispute-resolution procedure.
+- If a category is not clearly present, omit that clause instead of guessing from nearby text.
+- Extract ALL clearly identifiable clauses, categorized by type
 - Identify concrete obligations with deadlines where possible
 - Flag risk factors like auto-renewal without notice, one-sided termination, unlimited liability, missing clauses
 - If information is not present in the contract, use null
@@ -164,12 +170,37 @@ const CLAUSE_MATCHES: ClauseMatch[] = [
   },
 ];
 
+const CLAUSE_EVIDENCE: Record<string, RegExp[]> = {
+  TERMINATION: [/\bterminat(?:e|es|ed|ion)\b/i],
+  RENEWAL: [/\bauto(?:matically)?[- ]?renew\b/i, /\bautomatic renewal\b/i, /\brenewal term\b/i, /\brenews? automatically\b/i],
+  PAYMENT: [/\bpayment\b/i, /\bcompensation\b/i, /\bsalary\b/i, /\bfees?\b/i, /\binvoice\b/i],
+  LIABILITY: [/\bliability\b/i, /\bdamages\b/i, /\binsurance\b/i, /\bliability cap\b/i, /\blimitation of liability\b/i],
+  CONFIDENTIALITY: [/\bconfidential\b/i, /\btrade secrets?\b/i, /\bnon[- ]?disclosure\b/i],
+  INDEMNIFICATION: [/\bindemnif(?:y|ication|ied)\b/i, /\bhold harmless\b/i],
+  FORCE_MAJEURE: [/\bforce majeure\b/i, /\bact of god\b/i],
+  GOVERNING_LAW: [/\bgoverned by\b/i, /\bgoverning law\b/i, /\blaws of\b/i, /\benforced in accordance with\b/i],
+  DISPUTE_RESOLUTION: [/\barbitrat(?:e|ed|ion|or)\b/i, /\bmediat(?:e|ion)\b/i, /\bvenue\b/i, /\bforum\b/i, /\bdisputes? arising\b/i],
+  NON_COMPETE: [/\bnon[- ]?compete\b/i, /\bcompetition\b/i, /\bcompete\b/i],
+  SLA: [/\bservice level\b/i, /\bsla\b/i, /\buptime\b/i, /\bsupport response\b/i],
+};
+
 export async function extractContractData(text: string): Promise<ExtractionResult> {
+  const geminiKey = process.env.GEMINI_API_KEY?.trim();
   const apiKey = process.env.OPENAI_API_KEY?.trim();
+
+  if (geminiKey) {
+    try {
+      return postProcessExtractionResult(text, await extractWithGemini(text, geminiKey));
+    } catch (error) {
+      if (process.env.REQUIRE_GEMINI_EXTRACTION === "true") {
+        throw error;
+      }
+    }
+  }
 
   if (apiKey) {
     try {
-      return await extractWithOpenAI(text, apiKey);
+      return postProcessExtractionResult(text, await extractWithOpenAI(text, apiKey));
     } catch (error) {
       if (process.env.REQUIRE_OPENAI_EXTRACTION === "true") {
         throw error;
@@ -177,7 +208,62 @@ export async function extractContractData(text: string): Promise<ExtractionResul
     }
   }
 
-  return extractContractDataWithRules(text);
+  return postProcessExtractionResult(text, extractContractDataWithRules(text));
+}
+
+type GeminiGenerateContentResponse = {
+  candidates?: Array<{
+    content?: {
+      parts?: Array<{
+        text?: string;
+      }>;
+    };
+  }>;
+  error?: {
+    message?: string;
+  };
+};
+
+async function extractWithGemini(text: string, apiKey: string): Promise<ExtractionResult> {
+  const model = process.env.GEMINI_EXTRACTION_MODEL || "gemini-3.5-flash";
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+      body: JSON.stringify({
+        system_instruction: {
+          parts: [{ text: EXTRACTION_PROMPT }],
+        },
+        contents: [
+          {
+            parts: [{ text: `Here is the contract text to analyze:\n\n${text}` }],
+          },
+        ],
+        generationConfig: {
+          responseMimeType: "application/json",
+          maxOutputTokens: 8000,
+        },
+      }),
+    }
+  );
+
+  const payload = (await response.json()) as GeminiGenerateContentResponse;
+  if (!response.ok) {
+    throw new Error(payload.error?.message || `Gemini extraction failed with ${response.status}`);
+  }
+
+  const content = payload.candidates?.[0]?.content?.parts
+    ?.map((part) => part.text || "")
+    .join("")
+    .trim();
+
+  if (!content) throw new Error("No response from Gemini");
+
+  return parseExtractionJson(content);
 }
 
 async function extractWithOpenAI(text: string, apiKey: string): Promise<ExtractionResult> {
@@ -195,13 +281,230 @@ async function extractWithOpenAI(text: string, apiKey: string): Promise<Extracti
       { role: "user", content: `Here is the contract text to analyze:\n\n${text}` },
     ],
     temperature: 0.1,
-    max_tokens: 4000,
+    max_tokens: 8000,
   });
 
   const content = response.choices[0].message.content;
   if (!content) throw new Error("No response from OpenAI");
 
-  return JSON.parse(content) as ExtractionResult;
+  return parseExtractionJson(content);
+}
+
+function parseExtractionJson(content: string): ExtractionResult {
+  const json = content.match(/```json\s*([\s\S]*?)\s*```/i)?.[1] || content;
+  return JSON.parse(json) as ExtractionResult;
+}
+
+function postProcessExtractionResult(text: string, result: ExtractionResult): ExtractionResult {
+  const sourceClauses = extractSourceGroundedClauses(text);
+  const sourceByType = new Map(sourceClauses.map((clause) => [clause.type, clause]));
+  const repairedClauses: ExtractionResult["clauses"] = [];
+  const seenTypes = new Set<string>();
+
+  for (const clause of result.clauses || []) {
+    const type = normalizeClauseType(clause.type);
+    const sourceClause = sourceByType.get(type);
+
+    if (sourceClause) {
+      if (!seenTypes.has(type)) {
+        repairedClauses.push(sourceClause);
+        seenTypes.add(type);
+      }
+      continue;
+    }
+
+    if (!hasClauseEvidence(type, clause.content) || isLikelyMisclassified(type, clause.content)) {
+      continue;
+    }
+
+    if (!seenTypes.has(type)) {
+      repairedClauses.push({
+        ...clause,
+        type,
+        content: completeSentence(clause.content, 1400),
+      });
+      seenTypes.add(type);
+    }
+  }
+
+  for (const clause of sourceClauses) {
+    if (!seenTypes.has(clause.type)) {
+      repairedClauses.push(clause);
+      seenTypes.add(clause.type);
+    }
+  }
+
+  return {
+    ...result,
+    clauses: repairedClauses.length > 0 ? repairedClauses : result.clauses,
+  };
+}
+
+function extractSourceGroundedClauses(text: string): ExtractionResult["clauses"] {
+  const clauses: ExtractionResult["clauses"] = [];
+  const sectionTexts = splitNumberedSections(text);
+
+  for (const clauseMatch of CLAUSE_MATCHES) {
+    const section = findBestSourceSection(clauseMatch.type, sectionTexts);
+    if (!section) continue;
+
+    clauses.push({
+      type: clauseMatch.type,
+      title: sourceTitleForType(clauseMatch.type, section.title || clauseMatch.title),
+      content: completeSentence(section.text, 1400),
+      section: section.label,
+      importance:
+        clauseMatch.type === "LIABILITY" && /unlimited|uncapped/i.test(section.text)
+          ? "CRITICAL"
+          : clauseMatch.importance,
+    });
+  }
+
+  return clauses;
+}
+
+type SourceSection = {
+  label: string | null;
+  title: string | null;
+  text: string;
+};
+
+function splitNumberedSections(text: string): SourceSection[] {
+  const normalized = text.replace(/\r/g, "");
+  const headingPattern = /(?:^|\n)\s*((\d+(?:\.\d+)?)\.?\s+([A-Z][^\n]{1,100}?))(?:\n|$)/g;
+  const matches = [...normalized.matchAll(headingPattern)].filter((match) => {
+    const heading = normalizeText(match[1]);
+    return heading.length < 130 && !/^\d+(?:\.\d+)?\s*$/.test(heading);
+  });
+
+  const sections: SourceSection[] = [];
+  const topLevelMatches = matches.filter((match) => !match[2]?.includes("."));
+
+  for (let index = 0; index < topLevelMatches.length; index += 1) {
+    const match = topLevelMatches[index];
+    const next = topLevelMatches[index + 1];
+    const start = match.index || 0;
+    const end = next?.index ?? normalized.length;
+    const textBlock = normalizeText(normalized.slice(start, end));
+    if (textBlock.length < 35) continue;
+
+    sections.push({
+      label: match[2] || null,
+      title: cleanSectionTitle(match[3] || ""),
+      text: textBlock,
+    });
+  }
+
+  for (let index = 0; index < matches.length; index += 1) {
+    const match = matches[index];
+    const next = matches[index + 1];
+    const start = match.index || 0;
+    const end = next?.index ?? normalized.length;
+    const textBlock = normalizeText(normalized.slice(start, end));
+    if (textBlock.length < 35) continue;
+
+    sections.push({
+      label: match[2] || null,
+      title: cleanSectionTitle(match[3] || ""),
+      text: textBlock,
+    });
+  }
+
+  if (sections.length === 0) {
+    return splitIntoParagraphs(text).map((paragraph) => ({
+      label: findSectionLabel(paragraph),
+      title: null,
+      text: paragraph,
+    }));
+  }
+
+  return sections;
+}
+
+function findBestSourceSection(type: string, sections: SourceSection[]): SourceSection | null {
+  const scored = sections
+    .map((section) => ({
+      section,
+      score: scoreSectionForType(type, section),
+    }))
+    .filter((entry) => entry.score >= 4)
+    .sort((a, b) => b.score - a.score);
+
+  return scored[0]?.section || null;
+}
+
+function scoreSectionForType(type: string, section: SourceSection): number {
+  const text = section.text;
+  const heading = `${section.label || ""} ${section.title || ""}`;
+  const evidence = CLAUSE_EVIDENCE[type] || [];
+  let score = 0;
+
+  for (const pattern of evidence) {
+    if (pattern.test(heading)) score += 6;
+    if (pattern.test(text)) score += 2;
+  }
+
+  if (type === "TERMINATION" && /\bterm of employment\b/i.test(heading)) score -= 4;
+  if (type === "RENEWAL" && !hasStrongRenewalEvidence(text)) score -= 5;
+  if (type === "GOVERNING_LAW" && /\bconfidential\b/i.test(heading + text) && !/\bgoverned by|laws of|enforced in accordance with\b/i.test(text)) score -= 6;
+  if (type === "DISPUTE_RESOLUTION" && /\bconstructive termination\b/i.test(text) && !/\barbitrat|mediat|disputes? arising|American Arbitration Association\b/i.test(text)) score -= 5;
+  if (type === "LIABILITY" && /\bemployment, duties\b/i.test(heading + text) && !/\bliability|insurance|damages|indemnif/i.test(text)) score -= 6;
+
+  return score;
+}
+
+function hasClauseEvidence(type: string, content: string): boolean {
+  const evidence = CLAUSE_EVIDENCE[type] || [];
+  return evidence.length === 0 || evidence.some((pattern) => pattern.test(content));
+}
+
+function isLikelyMisclassified(type: string, content: string): boolean {
+  if (type === "RENEWAL") return !hasStrongRenewalEvidence(content);
+  if (type === "GOVERNING_LAW") return !/\bgoverned by|governing law|laws of|enforced in accordance with\b/i.test(content);
+  if (type === "DISPUTE_RESOLUTION") return !/\barbitrat|mediat|venue|forum|disputes? arising|American Arbitration Association\b/i.test(content);
+  if (type === "LIABILITY") return !/\bliability|insurance|damages|limitation of liability|liability cap\b/i.test(content);
+  return false;
+}
+
+function hasStrongRenewalEvidence(content: string): boolean {
+  return /\bauto(?:matically)?[- ]?renew|automatic renewal|renewal term|renews? automatically|successive\s+\d+\s+(?:month|year)/i.test(content);
+}
+
+function normalizeClauseType(type: string): string {
+  return Object.prototype.hasOwnProperty.call(CLAUSE_EVIDENCE, type) ? type : "OTHER";
+}
+
+function sourceTitleForType(type: string, fallback: string): string {
+  const titles: Record<string, string> = {
+    TERMINATION: "Termination",
+    RENEWAL: "Renewal",
+    PAYMENT: "Payment",
+    LIABILITY: "Liability",
+    CONFIDENTIALITY: "Confidentiality",
+    INDEMNIFICATION: "Indemnification",
+    FORCE_MAJEURE: "Force Majeure",
+    GOVERNING_LAW: "Governing Law",
+    DISPUTE_RESOLUTION: "Dispute Resolution",
+    NON_COMPETE: "Non-Compete",
+    SLA: "Service Levels",
+  };
+
+  return titles[type] || fallback;
+}
+
+function cleanSectionTitle(value: string): string {
+  return value.replace(/\.+$/, "").replace(/\s+/g, " ").trim();
+}
+
+function completeSentence(value: string, maxLength: number): string {
+  const normalized = normalizeText(value);
+  if (normalized.length <= maxLength) return normalized;
+
+  const cut = normalized.slice(0, maxLength);
+  const sentenceEnd = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("; "), cut.lastIndexOf("? "), cut.lastIndexOf("! "));
+  return sentenceEnd > Math.floor(maxLength * 0.55)
+    ? `${cut.slice(0, sentenceEnd + 1).trim()}`
+    : `${cut.trim()}...`;
 }
 
 function extractContractDataWithRules(text: string): ExtractionResult {

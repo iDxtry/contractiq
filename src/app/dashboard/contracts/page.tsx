@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { formatDate, getRiskColor, getRiskLabel } from "@/lib/utils";
 import { FileText, Plus } from "lucide-react";
 import Link from "next/link";
+import { ContractActions } from "./contract-actions";
 
 export default async function ContractsPage() {
   const session = await getServerSession(authOptions);
@@ -41,7 +42,7 @@ export default async function ContractsPage() {
           <FileText className="h-12 w-12 text-gray-300 mx-auto mb-4" />
           <h3 className="text-lg font-medium text-gray-900 mb-2">No contracts yet</h3>
           <p className="text-gray-500 mb-4">
-            Upload your first contract to get AI-powered analysis.
+            Upload your first contract to extract dates, clauses, obligations, and risks.
           </p>
           <Link
             href="/dashboard/contracts/upload"
@@ -62,6 +63,7 @@ export default async function ContractsPage() {
                 <th className="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase">End Date</th>
                 <th className="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase">Risk</th>
                 <th className="text-left px-6 py-3 text-xs font-medium text-gray-500 uppercase">Items</th>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -95,6 +97,9 @@ export default async function ContractsPage() {
                   </td>
                   <td className="px-6 py-4 text-xs text-gray-500">
                     {contract._count.clauses}c / {contract._count.obligations}o / {contract._count.alerts}a
+                  </td>
+                  <td className="px-6 py-4">
+                    <ContractActions contractId={contract.id} title={contract.title} compact />
                   </td>
                 </tr>
               ))}

@@ -7,7 +7,8 @@ const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "ContractIQ - Smart Contract Intelligence",
-  description: "AI-powered contract analysis, deadline tracking, and renewal risk management for small businesses.",
+  description:
+    "Contract analysis, deadline tracking, and renewal risk management backed by AWS Aurora PostgreSQL.",
 };
 
 export default function RootLayout({

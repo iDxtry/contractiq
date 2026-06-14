@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
+import { del } from "@vercel/blob";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 
@@ -57,5 +58,22 @@ export async function DELETE(
 
   await db.contract.delete({ where: { id } });
 
+  if (process.env.BLOB_READ_WRITE_TOKEN && isVercelBlobUrl(contract.fileUrl)) {
+    try {
+      await del(contract.fileUrl);
+    } catch {
+      // The database record is authoritative; stale blob cleanup can be retried manually.
+    }
+  }
+
   return NextResponse.json({ success: true });
+}
+
+function isVercelBlobUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return url.hostname.endsWith(".blob.vercel-storage.com");
+  } catch {
+    return false;
+  }
 }

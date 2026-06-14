@@ -38,7 +38,7 @@ export default function UploadPage() {
       const { url, fileName, fileSize, mimeType } = await uploadRes.json();
 
       setStatus("extracting");
-      setProgress("AI is analyzing your contract...");
+      setProgress("Extracting contract terms...");
 
       const extractRes = await fetch("/api/extract", {
         method: "POST",
@@ -78,7 +78,7 @@ export default function UploadPage() {
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900">Upload Contract</h1>
         <p className="text-gray-600 mt-1">
-          Upload a PDF or DOCX file and our AI will extract key terms, dates, and obligations.
+          Upload a PDF or DOCX file. ContractIQ extracts key terms, dates, clauses, and obligations.
         </p>
       </div>
 

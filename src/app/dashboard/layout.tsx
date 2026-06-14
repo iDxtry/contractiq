@@ -30,20 +30,20 @@ export default function DashboardLayout({
   const { data: session } = useSession();
 
   return (
-    <div className="min-h-screen flex">
-      <aside className="w-64 border-r bg-white flex flex-col">
+    <div className="min-h-screen bg-slate-100 md:flex">
+      <aside className="w-full border-b border-slate-200 bg-white md:flex md:min-h-screen md:w-64 md:flex-col md:border-b-0 md:border-r">
         <div className="p-6 border-b border-gray-100">
           <Link href="/dashboard" className="flex items-center gap-2 group">
-            <div className="relative flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 shadow-sm group-hover:shadow-md transition-all">
+            <div className="relative flex items-center justify-center w-8 h-8 rounded-md bg-slate-950 shadow-sm">
               <FileText className="h-4 w-4 text-white" />
             </div>
-            <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-gray-900 to-gray-600">
+            <span className="text-xl font-semibold tracking-normal text-slate-950">
               ContractIQ
             </span>
           </Link>
         </div>
 
-        <nav className="flex-1 p-4 space-y-1.5">
+        <nav className="flex gap-2 overflow-x-auto p-4 md:flex-1 md:flex-col md:space-y-1.5 md:overflow-visible">
           {navItems.map((item) => {
             const isActive =
               pathname === item.href ||
@@ -53,22 +53,22 @@ export default function DashboardLayout({
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200",
+                  "flex shrink-0 items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition",
                   isActive
-                    ? "bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-100"
-                    : "text-gray-600 hover:bg-gray-50 hover:text-gray-900 active:scale-[0.98]"
+                    ? "bg-slate-950 text-white"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"
                 )}
               >
-                <item.icon className={cn("h-4 w-4", isActive ? "text-blue-600" : "text-gray-400")} />
+                <item.icon className={cn("h-4 w-4", isActive ? "text-white" : "text-slate-400")} />
                 {item.label}
               </Link>
             );
           })}
         </nav>
 
-        <div className="p-4 border-t border-gray-100">
+        <div className="hidden border-t border-slate-200 p-4 md:block">
           {/* User info */}
-          <div className="flex items-center gap-3 mb-4 p-3 rounded-xl bg-gray-50">
+          <div className="mb-4 flex items-center gap-3 rounded-md bg-slate-50 p-3">
             {session?.user?.image ? (
               // OAuth avatar hosts vary, so avoid requiring provider-specific image domains.
               // eslint-disable-next-line @next/next/no-img-element
@@ -78,7 +78,7 @@ export default function DashboardLayout({
                 className="h-9 w-9 rounded-full ring-2 ring-white shadow-sm"
               />
             ) : (
-              <div className="h-9 w-9 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white text-sm font-bold shadow-sm">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-700 text-sm font-semibold text-white shadow-sm">
                 {session?.user?.name?.[0] || "U"}
               </div>
             )}
@@ -94,7 +94,7 @@ export default function DashboardLayout({
           {/* Prominent Sign Out Button */}
           <button
             onClick={() => signOut({ callbackUrl: "/login" })}
-            className="flex items-center justify-center gap-2 w-full px-4 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-red-500 to-rose-500 hover:from-red-600 hover:to-rose-600 rounded-xl shadow-sm shadow-red-200 hover:shadow-red-300 transition-all duration-200 active:scale-95"
+            className="flex w-full items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50"
           >
             <LogOut className="h-4 w-4" />
             Sign Out
@@ -102,8 +102,8 @@ export default function DashboardLayout({
         </div>
       </aside>
 
-      <main className="flex-1 bg-[#F8FAFC] overflow-auto">
-        <div className="p-8 max-w-6xl mx-auto">{children}</div>
+      <main className="flex-1 overflow-auto bg-slate-100">
+        <div className="mx-auto max-w-6xl p-6 md:p-8">{children}</div>
       </main>
     </div>
   );

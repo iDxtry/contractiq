@@ -3,6 +3,7 @@ import { redirect, notFound } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDate, formatCurrency, getRiskColor, getRiskLabel, daysUntil } from "@/lib/utils";
+import { ContractActions } from "../contract-actions";
 import {
   Calendar,
   DollarSign,
@@ -11,7 +12,6 @@ import {
   CheckCircle,
   Clock,
   Shield,
-  ExternalLink,
 } from "lucide-react";
 
 export default async function ContractDetailPage({
@@ -41,44 +41,37 @@ export default async function ContractDetailPage({
   return (
     <div>
       {/* Header */}
-      <div className="mb-8 bg-white p-8 rounded-3xl border border-gray-200 shadow-sm relative overflow-hidden">
-        {/* Subtle decorative background */}
-        <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-blue-50 to-purple-50 rounded-full blur-3xl -z-10 transform translate-x-1/2 -translate-y-1/2" />
-        
-        <div className="flex items-start justify-between relative z-10">
+      <div className="mb-8 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
           <div>
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-blue-50 border border-blue-100 text-blue-700 text-xs font-semibold mb-3">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-md border border-blue-100 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
               <Shield className="w-3.5 h-3.5" />
               Contract Record
             </div>
-            <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">{contract.title}</h1>
+            <h1 className="text-3xl font-semibold tracking-normal text-slate-950">{contract.title}</h1>
             {contract.description && (
-              <p className="text-gray-500 mt-2 text-lg max-w-2xl">{contract.description}</p>
+              <p className="mt-2 max-w-2xl text-base leading-7 text-slate-600">{contract.description}</p>
             )}
           </div>
-          <div className="flex flex-col items-end gap-3">
+          <div className="flex flex-col gap-3 md:items-end">
             {contract.riskScore !== null && (
-              <div className={`flex items-center gap-2 px-4 py-2 rounded-xl font-semibold shadow-sm border ${getRiskColor(contract.riskScore).replace('text-', 'text-').replace('bg-', 'bg-').replace('text-', 'border-')}`}>
+              <div className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-semibold ${getRiskColor(contract.riskScore)}`}>
                 <AlertTriangle className="h-4 w-4" />
                 Risk: {getRiskLabel(contract.riskScore)} <span className="opacity-70 ml-1">({contract.riskScore}/100)</span>
               </div>
             )}
-            <a
-              href={contract.fileUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-gray-900 hover:bg-gray-800 text-white rounded-xl text-sm font-medium transition-all shadow-md hover:shadow-lg active:scale-95"
-            >
-              <ExternalLink className="h-4 w-4" />
-              View Original PDF
-            </a>
+            <ContractActions
+              contractId={contract.id}
+              title={contract.title}
+              redirectAfterDelete
+            />
           </div>
         </div>
       </div>
 
       {/* Key Info Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-5 mb-8">
-        <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow">
+        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center gap-2 text-gray-500 text-xs font-semibold uppercase tracking-wider mb-3">
             <Users className="h-4 w-4 text-blue-500" />
             Parties
@@ -86,9 +79,9 @@ export default async function ContractDetailPage({
           <p className="text-base font-bold text-gray-900">{contract.partyA || "—"}</p>
           <p className="text-sm text-gray-500 mt-1">{contract.partyB || "—"}</p>
         </div>
-        <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow">
+        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center gap-2 text-gray-500 text-xs font-semibold uppercase tracking-wider mb-3">
-            <Calendar className="h-4 w-4 text-purple-500" />
+            <Calendar className="h-4 w-4 text-blue-700" />
             Duration
           </div>
           <p className="text-base font-bold text-gray-900">
@@ -98,12 +91,12 @@ export default async function ContractDetailPage({
             to {contract.endDate ? formatDate(contract.endDate) : "—"}
           </p>
           {contract.endDate && (
-            <div className="mt-3 inline-flex px-2 py-1 rounded bg-purple-50 text-purple-700 text-xs font-medium">
+            <div className="mt-3 inline-flex rounded bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700">
               {daysUntil(contract.endDate)} days remaining
             </div>
           )}
         </div>
-        <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow">
+        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center gap-2 text-gray-500 text-xs font-semibold uppercase tracking-wider mb-3">
             <DollarSign className="h-4 w-4 text-emerald-500" />
             Value
@@ -115,7 +108,7 @@ export default async function ContractDetailPage({
             <p className="text-xs text-gray-500 mt-2 line-clamp-2" title={contract.paymentTerms}>{contract.paymentTerms}</p>
           )}
         </div>
-        <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow">
+        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center gap-2 text-gray-500 text-xs font-semibold uppercase tracking-wider mb-3">
             <Shield className="h-4 w-4 text-orange-500" />
             Renewal
@@ -153,7 +146,7 @@ export default async function ContractDetailPage({
                     <ImportanceBadge importance={clause.importance} />
                   </div>
                   <h4 className="text-sm font-medium text-gray-900 mt-2">{clause.title}</h4>
-                  <p className="text-sm text-gray-600 mt-1 line-clamp-3">{clause.content}</p>
+                  <p className="text-sm text-gray-600 mt-1 leading-6">{clause.content}</p>
                 </div>
               ))}
               {contract.clauses.length === 0 && (

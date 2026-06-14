@@ -1,95 +1,197 @@
 import Link from "next/link";
-import { FileText, Shield, Bell, BarChart3, ArrowRight } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  BarChart3,
+  Bell,
+  CheckCircle2,
+  Database,
+  FileText,
+  ShieldCheck,
+} from "lucide-react";
+
+const previewContracts = [
+  { name: "Acme Analytics SaaS", date: "Jul 31, 2026", risk: "High", tone: "text-red-700 bg-red-50" },
+  { name: "Brightlane Logistics MSA", date: "Mar 31, 2027", risk: "Low", tone: "text-emerald-700 bg-emerald-50" },
+  { name: "Meridian Vendor Agreement", date: "Review", risk: "High", tone: "text-red-700 bg-red-50" },
+];
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-[#0A0A0A] text-white selection:bg-blue-500/30 overflow-hidden relative">
-      {/* Dynamic Background Gradients */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40vw] h-[40vw] rounded-full bg-blue-600/20 blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40vw] h-[40vw] rounded-full bg-purple-600/20 blur-[120px] pointer-events-none" />
-
-      <header className="container mx-auto px-6 py-6 flex items-center justify-between relative z-10">
-        <div className="flex items-center gap-2 group cursor-pointer">
-          <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 shadow-lg shadow-blue-500/20 group-hover:shadow-blue-500/40 transition-all duration-300">
-            <FileText className="h-5 w-5 text-white" />
-          </div>
-          <span className="text-2xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400">
-            ContractIQ
-          </span>
-        </div>
-        <div className="flex gap-4 items-center">
-          <Link
-            href="/login"
-            className="px-5 py-2.5 text-sm font-medium text-gray-300 hover:text-white transition-colors"
-          >
-            Sign in
+    <main className="min-h-screen bg-slate-50 text-slate-950">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+          <Link href="/" className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-slate-950 text-white">
+              <FileText className="h-5 w-5" />
+            </div>
+            <span className="text-lg font-semibold tracking-normal">ContractIQ</span>
           </Link>
-          <Link
-            href="/login"
-            className="px-5 py-2.5 text-sm font-medium text-white bg-white/10 hover:bg-white/20 border border-white/10 rounded-full backdrop-blur-md transition-all duration-300"
-          >
-            Get Started
-          </Link>
+          <nav className="flex items-center gap-3">
+            <Link
+              href="/login"
+              className="rounded-md px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-950"
+            >
+              Sign in
+            </Link>
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-2 rounded-md bg-slate-950 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800"
+            >
+              Open workspace
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </nav>
         </div>
       </header>
 
-      <main className="container mx-auto px-6 py-24 relative z-10">
-        <div className="text-center max-w-4xl mx-auto flex flex-col items-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-sm text-gray-300 mb-8 backdrop-blur-sm">
-            <span className="flex h-2 w-2 rounded-full bg-blue-500 animate-pulse" />
-            Gemini-Powered Extraction Now Live
+      <section className="mx-auto grid max-w-6xl gap-10 px-6 py-16 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
+        <div>
+          <div className="mb-5 inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700">
+            <Database className="h-4 w-4 text-blue-700" />
+            Built on AWS Aurora PostgreSQL
           </div>
-          <h1 className="text-6xl sm:text-7xl font-extrabold tracking-tight text-white mb-8 leading-[1.1]">
-            Stop missing deadlines.<br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-purple-400 to-blue-400 bg-300% animate-gradient">
-              Start making decisions.
-            </span>
+          <h1 className="max-w-3xl text-5xl font-semibold leading-tight tracking-normal text-slate-950">
+            Contract tracking for renewals, obligations, and risk reviews.
           </h1>
-          <p className="text-xl text-gray-400 mb-10 max-w-2xl leading-relaxed">
-            Upload your contracts and let our state-of-the-art AI instantly extract key dates, obligations, and hidden risks. Never get caught by an auto-renewal again.
+          <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-600">
+            ContractIQ turns uploaded agreements into a clean operations workspace:
+            key dates, payment terms, extracted clauses, active alerts, and a risk score
+            your team can act on before deadlines pass.
           </p>
-          <Link
-            href="/login"
-            className="group relative inline-flex items-center gap-2 px-8 py-4 text-lg font-medium text-white bg-gradient-to-r from-blue-600 to-purple-600 rounded-full hover:shadow-[0_0_40px_8px_rgba(59,130,246,0.3)] hover:-translate-y-1 transition-all duration-300"
-          >
-            Start Analyzing Contracts
-            <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
-          </Link>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-2 rounded-md bg-blue-700 px-5 py-3 text-sm font-medium text-white shadow-sm transition hover:bg-blue-800"
+            >
+              Launch ContractIQ
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-5 py-3 text-sm font-medium text-slate-800 shadow-sm transition hover:bg-slate-50"
+            >
+              Use judge demo
+            </Link>
+          </div>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-6 mt-32">
-          {/* Feature Card 1 */}
-          <div className="group bg-white/[0.03] hover:bg-white/[0.05] border border-white/[0.08] p-8 rounded-3xl backdrop-blur-md transition-all duration-300 hover:-translate-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-blue-500/10 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-              <Shield className="h-6 w-6 text-blue-400" />
+        <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
+          <div className="border-b border-slate-200 px-5 py-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-semibold text-slate-950">Portfolio overview</p>
+                <p className="text-xs text-slate-500">Demo workspace</p>
+              </div>
+              <span className="rounded-md bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">
+                Gemini extraction enabled
+              </span>
             </div>
-            <h3 className="text-xl font-semibold mb-3 text-white">AI-Powered Extraction</h3>
-            <p className="text-gray-400 leading-relaxed">
-              Upload a PDF and get instant extraction of parties, dates, terms, clauses, and obligations using Google Gemini.
-            </p>
           </div>
-          {/* Feature Card 2 */}
-          <div className="group bg-white/[0.03] hover:bg-white/[0.05] border border-white/[0.08] p-8 rounded-3xl backdrop-blur-md transition-all duration-300 hover:-translate-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-purple-500/10 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-              <Bell className="h-6 w-6 text-purple-400" />
+          <div className="grid gap-4 p-5">
+            <div className="grid grid-cols-3 gap-3">
+              <Metric label="Contracts" value="3" icon={FileText} />
+              <Metric label="Alerts" value="4" icon={Bell} />
+              <Metric label="Avg risk" value="62" icon={BarChart3} />
             </div>
-            <h3 className="text-xl font-semibold mb-3 text-white">Deadline Alerts</h3>
-            <p className="text-gray-400 leading-relaxed">
-              Automatic alerts for approaching renewals, expiring contracts, and upcoming obligations.
-            </p>
-          </div>
-          {/* Feature Card 3 */}
-          <div className="group bg-white/[0.03] hover:bg-white/[0.05] border border-white/[0.08] p-8 rounded-3xl backdrop-blur-md transition-all duration-300 hover:-translate-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-              <BarChart3 className="h-6 w-6 text-emerald-400" />
+            <div className="overflow-hidden rounded-md border border-slate-200">
+              {previewContracts.map((contract) => (
+                <div
+                  key={contract.name}
+                  className="grid grid-cols-[1fr_auto_auto] items-center gap-3 border-b border-slate-100 px-4 py-3 last:border-b-0"
+                >
+                  <div>
+                    <p className="text-sm font-medium text-slate-950">{contract.name}</p>
+                    <p className="text-xs text-slate-500">Original PDF linked to record</p>
+                  </div>
+                  <span className="text-xs text-slate-500">{contract.date}</span>
+                  <span className={`rounded-md px-2 py-1 text-xs font-medium ${contract.tone}`}>
+                    {contract.risk}
+                  </span>
+                </div>
+              ))}
             </div>
-            <h3 className="text-xl font-semibold mb-3 text-white">Risk Scoring</h3>
-            <p className="text-gray-400 leading-relaxed">
-              Every contract gets a risk score based on expiration proximity, clause gaps, and financial exposure.
-            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <WorkflowItem icon={ShieldCheck} title="Clause review" text="Payment, renewal, liability, SLA, and indemnity clauses are grouped for review." />
+              <WorkflowItem icon={AlertTriangle} title="Deadline control" text="Renewal notices and obligation due dates become active alerts." />
+            </div>
           </div>
         </div>
-      </main>
+      </section>
+
+      <section className="border-t border-slate-200 bg-white">
+        <div className="mx-auto grid max-w-6xl gap-6 px-6 py-12 md:grid-cols-3">
+          <Feature
+            icon={FileText}
+            title="Document-backed records"
+            text="Each contract keeps its original PDF available through an authenticated file route."
+          />
+          <Feature
+            icon={ShieldCheck}
+            title="Extraction with fallback"
+            text="Gemini handles AI extraction when configured; deterministic rules keep the demo reliable."
+          />
+          <Feature
+            icon={Database}
+            title="Aurora persistence"
+            text="Contracts, clauses, obligations, alerts, users, and workspaces are stored in AWS Aurora PostgreSQL."
+          />
+        </div>
+      </section>
+    </main>
+  );
+}
+
+function Metric({
+  label,
+  value,
+  icon: Icon,
+}: {
+  label: string;
+  value: string;
+  icon: typeof FileText;
+}) {
+  return (
+    <div className="rounded-md border border-slate-200 bg-slate-50 p-4">
+      <Icon className="mb-3 h-4 w-4 text-slate-500" />
+      <p className="text-2xl font-semibold text-slate-950">{value}</p>
+      <p className="text-xs font-medium text-slate-500">{label}</p>
+    </div>
+  );
+}
+
+function WorkflowItem({
+  icon: Icon,
+  title,
+  text,
+}: {
+  icon: typeof CheckCircle2;
+  title: string;
+  text: string;
+}) {
+  return (
+    <div className="rounded-md border border-slate-200 p-4">
+      <Icon className="mb-3 h-5 w-5 text-blue-700" />
+      <p className="text-sm font-semibold text-slate-950">{title}</p>
+      <p className="mt-1 text-sm leading-6 text-slate-600">{text}</p>
+    </div>
+  );
+}
+
+function Feature({
+  icon: Icon,
+  title,
+  text,
+}: {
+  icon: typeof FileText;
+  title: string;
+  text: string;
+}) {
+  return (
+    <div>
+      <Icon className="mb-4 h-5 w-5 text-blue-700" />
+      <h2 className="text-base font-semibold text-slate-950">{title}</h2>
+      <p className="mt-2 text-sm leading-6 text-slate-600">{text}</p>
     </div>
   );
 }

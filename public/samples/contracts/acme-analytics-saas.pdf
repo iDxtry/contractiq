@@ -1,0 +1,78 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Times-Roman >> >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 1774 >>
+stream
+BT
+/F1 11 Tf
+54 738 Td
+14 TL
+(ACME ANALYTICS SAAS AGREEMENT) Tj T*
+() Tj T*
+(This SaaS Agreement is entered into between Northstar Retail) Tj T*
+(LLC \("Customer"\) and Acme Analytics Inc. \("Provider"\).) Tj T*
+() Tj T*
+(Effective Date: August 1, 2025.) Tj T*
+() Tj T*
+(Expiration Date: July 31, 2026.) Tj T*
+() Tj T*
+(Signed Date: July 12, 2025.) Tj T*
+() Tj T*
+(1. Services. Provider will provide access to the Acme) Tj T*
+(Analytics dashboard, customer segmentation tools, and weekly) Tj T*
+(executive reporting.) Tj T*
+() Tj T*
+(2. Fees and Payment. Customer shall pay USD $128,000 in annual) Tj T*
+(subscription fees. Provider will invoice annual fees upfront) Tj T*
+(and invoices are payable within 30 days of receipt.) Tj T*
+() Tj T*
+(3. Service Levels. Provider shall maintain 99.9% monthly) Tj T*
+(platform uptime and respond to priority support tickets within) Tj T*
+(four business hours.) Tj T*
+() Tj T*
+(4. Automatic Renewal. This agreement renews automatically for) Tj T*
+(successive 12 month renewal terms unless either party gives) Tj T*
+(written notice at least 30 days before the expiration date.) Tj T*
+() Tj T*
+(5. Confidentiality. Each party shall protect non-public) Tj T*
+(customer, pricing, and analytics information using at least) Tj T*
+(reasonable care.) Tj T*
+() Tj T*
+(6. Liability. Each party's aggregate liability is capped at) Tj T*
+(the fees paid in the twelve months before the claim, except) Tj T*
+(for confidentiality breaches and payment obligations.) Tj T*
+() Tj T*
+(7. Termination. Either party may terminate for material breach) Tj T*
+(if the breach remains uncured for 30 days after written) Tj T*
+(notice.) Tj T*
+() Tj T*
+(8. Governing Law. This agreement is governed by the laws of) Tj T*
+(the State of Delaware.) Tj T*
+() Tj T*
+ET
+endstream
+endobj
+5 0 obj
+<< /Title (Acme Analytics SaaS Agreement) /Creator (ContractIQ) >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000292 00000 n 
+0000002118 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R /Info 5 0 R >>
+startxref
+2200
+%%EOF

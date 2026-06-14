@@ -9,7 +9,7 @@ ContractIQ is a B2B contract intelligence dashboard for the H0: Hack the Zero St
 - AWS Aurora PostgreSQL for the hackathon database requirement
 - NextAuth with demo login plus optional Google/GitHub OAuth
 - Vercel Blob for production uploads, with small-file demo fallback when Blob is not configured
-- Free rule-based extraction by default, with optional OpenAI-enhanced extraction when `OPENAI_API_KEY` is set
+- Gemini-powered extraction when `GEMINI_API_KEY` is set, with OpenAI and rule-based fallback paths
 
 ## Local Setup
 
@@ -39,7 +39,7 @@ Open `http://localhost:3000/login` and choose `Continue with Demo Workspace`.
 
 ## Optional Services
 
-OpenAI is not required. Without `OPENAI_API_KEY`, ContractIQ uses a free deterministic extractor that identifies obvious parties, dates, values, clauses, obligations, and risk signals from document text.
+Gemini is the primary extraction provider when `GEMINI_API_KEY` is configured. If Gemini is unavailable, ContractIQ can fall back to OpenAI when `OPENAI_API_KEY` is set, then to a deterministic extractor that identifies obvious parties, dates, values, clauses, obligations, and risk signals from document text.
 
 Vercel Blob is recommended for production uploads. Without `BLOB_READ_WRITE_TOKEN`, small demo uploads are passed through as data URLs so the upload/extract flow can still be tested.
 

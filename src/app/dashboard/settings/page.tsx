@@ -13,9 +13,11 @@ export default async function SettingsPage() {
   const databaseLabel = process.env.DATABASE_URL?.includes(".rds.amazonaws.com")
     ? "AWS Aurora PostgreSQL"
     : "PostgreSQL-compatible database";
-  const extractionLabel = process.env.OPENAI_API_KEY
-    ? "Gemini-enhanced extraction"
-    : "Free rule-based extraction";
+  const extractionLabel = process.env.GEMINI_API_KEY
+    ? "Gemini extraction with fallback"
+    : process.env.OPENAI_API_KEY
+      ? "OpenAI extraction with fallback"
+      : "Free rule-based extraction";
   const storageLabel = process.env.BLOB_READ_WRITE_TOKEN
     ? "Vercel Blob uploads"
     : "Small-file demo uploads";
